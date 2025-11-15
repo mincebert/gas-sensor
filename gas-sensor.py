@@ -1,39 +1,38 @@
-'''
-******************************************************************************
-  * @file    MQ5 Gas Sensor.py
-  * @author  Waveshare Team
-  * @version 
-  * @date    2021-02-08
-  * @brief   MQ5 Gas Sensor
-  ******************************************************************************
-  * @attention
-  *
-  * THE PRESENT FIRMWARE WHICH IS FOR GUIDANCE ONLY AIMS AT PROVIDING CUSTOMERS
-  * WITH CODING INFORMATION REGARDING THEIR PRODUCTS IN ORDER FOR THEM TO SAVE
-  * TIME. AS A RESULT, WAVESHARE SHALL NOT BE HELD LIABLE FOR ANY
-  * DIRECT, INDIRECT OR CONSEQUENTIAL DAMAGES WITH RESPECT TO ANY CLAIMS ARISING
-  * FROM THE CONTENT OF SUCH FIRMWARE AND/OR THE USE MADE BY CUSTOMERS OF THE
-  * CODING INFORMATION CONTAINED HEREIN IN CONNECTION WITH THEIR PRODUCTS.
-  *
-  ******************************************************************************
-'''
+# @file    MQ5 Gas Sensor.py
+# @author  Waveshare Team
 
 
-from machine import Pin,ADC
+from machine import Pin, ADC
 import utime
 
-#Select ADC input 0 (GPIO26)
-ADC_ConvertedValue = ADC(0)
+
+# the analogue input gives a value 0-65535 and we need to scale it to a
+# voltage between 0-3.3
+ADC_TO_VOLTS = 3.3 / 65535
+
+# analogue input in pin 26 (A0)
+AIN = ADC(0)
+
+# digital input on pin 22
 DIN = Pin(22, Pin.IN)
-conversion_factor = 3.3 / (65535)
 
+# loop forever, printing data from the gas sensor
+while True:
+    # read the analogue value
+    analogue_value = AIN.read_u16()
 
-while True :
-    if DIN.value() == 1:
-        print("Gas not leakage!")
+    # convert the analogue value 0-65535 to volts 0-3.3
+    analogue_voltage = analogue_value * ADC_TO_VOLTS
+
+    print(f"Current gas analogue reading = {analogue_value},"
+          f" {analogue_voltage}V")
+
+    # use the digital input to determine if there's gas: 0 = gas; 1 = no gas
+    if DIN.value() == 0:
+    #if analogue_voltage > 1:
+        print("Gas detected!")
     else:
-        print("Gas leakage!")
-        AD_value = ADC_ConvertedValue.read_u16() * conversion_factor
-        print("The current Gas AD value = ", AD_value, "V")
-    utime.sleep(0.5)
+        print("No gas detected.")
 
+    # wait for 1 second before looping
+    utime.sleep(1)
